@@ -76,7 +76,7 @@ int InnerError::GetCode()
 
 std::string DeviceNotSupportedError::GetMessage()
 {
-    return "Capability not supported.";
+    return "Capability not supported due to limited device capabilities.";
 }
 
 int DeviceNotSupportedError::GetCode()

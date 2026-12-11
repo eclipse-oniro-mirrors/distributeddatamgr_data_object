@@ -552,13 +552,14 @@ bool DataObjectImpl::JoinSession(const std::string &sessionId)
         copyedMap = sourceDataMap_;
     }
     if (IsSandBox()) {
-        LOG_INFO("JoinSession, IsSandBox");
+        LOG_ERROR("JoinSession, sandbox mode, can not join session");
         auto innerError = std::make_shared<InnerError>();
         AniErrorUtils::ThrowError(innerError->GetCode(), innerError->GetMessage());
         return false;
     }
     OHOS::ObjectStore::DistributedObjectStore *objectStore = GetObjectStore();
     if (objectStore == nullptr) {
+        LOG_ERROR("JoinSession, objectStore is null");
         auto innerError = std::make_shared<InnerError>();
         AniErrorUtils::ThrowError(innerError->GetCode(), innerError->GetMessage());
         return false;
@@ -566,14 +567,17 @@ bool DataObjectImpl::JoinSession(const std::string &sessionId)
     uint32_t result = 0;
     OHOS::ObjectStore::DistributedObject *object = objectStore->CreateObject(sessionId, result);
     if (result == ERR_EXIST) {
+        LOG_ERROR("JoinSession, CreateObject ERR_EXIST, result:%{public}u", result);
         auto err = std::make_shared<DatabaseError>();
         AniErrorUtils::ThrowError(err->GetCode(), err->GetMessage());
         return false;
     } else if (result == ERR_NO_PERMISSION) {
+        LOG_ERROR("JoinSession, CreateObject ERR_NO_PERMISSION, result:%{public}u", result);
         auto err = std::make_shared<PermissionError>();
         AniErrorUtils::ThrowError(err->GetCode(), err->GetMessage());
         return false;
     } else if (result != SUCCESS || object == nullptr) {
+        LOG_ERROR("JoinSession, CreateObject failed, result:%{public}u", result);
         auto err = std::make_shared<InnerError>();
         AniErrorUtils::ThrowError(err->GetCode(), err->GetMessage());
         return false;
@@ -618,7 +622,7 @@ void DataObjectImpl::SetSessionIdWithCallbackSync(::taihe::string_view sessionId
     LeaveSession();
     std::regex pattern(SESSION_ID_REGEX);
     if (paraSessionId.size() > SESSION_ID_MAX_LENGTH || !std::regex_match(paraSessionId, pattern)) {
-        LOG_INFO("SetSessionIdWithCallbackSync, invalid sessionid");
+        LOG_ERROR("SetSessionIdWithCallbackSync, invalid sessionid");
         AniErrorUtils::ThrowError(AniErrorUtils::AniError_ParameterCheck, "The sessionId allows only letters, "
                                                                             "digits, and underscores(_), and cannot "
                                                                             "exceed 128 in length.");
@@ -648,11 +652,13 @@ void DataObjectImpl::LeaveAllSessionWithCallbackSync()
     LOG_INFO("SaveSync");
     std::lock_guard<std::mutex> guard(sessionInfoMutex_);
     if (session_ == nullptr) {
+        LOG_ERROR("SaveSync, session is null");
         auto err = std::make_shared<InnerError>();
         AniErrorUtils::ThrowError(err->GetCode(), "object is null");
         return {};
     }
     if (deviceId.empty()) {
+        LOG_ERROR("SaveSync, device id is empty");
         AniErrorUtils::ThrowError(AniErrorUtils::AniError_ParameterCheck, "The device id is empty.");
         return {};
     }
@@ -665,6 +671,7 @@ void DataObjectImpl::LeaveAllSessionWithCallbackSync()
     LOG_INFO("RevokeSaveSync");
     std::lock_guard<std::mutex> guard(sessionInfoMutex_);
     if (session_ == nullptr) {
+        LOG_ERROR("RevokeSaveSync, session is null");
         auto err = std::make_shared<InnerError>();
         AniErrorUtils::ThrowError(err->GetCode(), "object is null");
         return {};
@@ -729,16 +736,19 @@ void DataObjectImpl::SetAssetSync(::taihe::string_view assetKey, ::taihe::string
     {
         std::lock_guard<std::mutex> guard(sessionInfoMutex_);
         if (session_ != nullptr) {
+            LOG_ERROR("SetAssetSync, session has been set, can not set asset");
             AniErrorUtils::ThrowError(AniErrorUtils::AniError_SessionJoined, "SessionId has been set, and asset cannot "
                                                                             "be set.");
             return;
         }
     }
     if (uri.empty()) {
+        LOG_ERROR("SetAssetSync, uri is empty");
         AniErrorUtils::ThrowError(AniErrorUtils::AniError_ParameterError, "The asset uri to be set is null.");
         return;
     }
     if (assetKey.empty()) {
+        LOG_ERROR("SetAssetSync, assetKey is empty");
         AniErrorUtils::ThrowError(AniErrorUtils::AniError_ParameterError, "The property or uri of the asset is "
                                                                             "invalid.");
         return;
@@ -765,23 +775,27 @@ void DataObjectImpl::SetAssetsSync(::taihe::string_view assetsKey, ::taihe::arra
     {
         std::lock_guard<std::mutex> guard(sessionInfoMutex_);
         if (session_ != nullptr) {
+            LOG_ERROR("SetAssetsSync, session has been set, can not set assets");
             AniErrorUtils::ThrowError(AniErrorUtils::AniError_SessionJoined, "SessionId has been set, and asset cannot "
                                                                             "be set.");
             return;
         }
     }
     if (assetsKey.empty()) {
+        LOG_ERROR("SetAssetsSync, assetsKey is empty");
         AniErrorUtils::ThrowError(AniErrorUtils::AniError_ParameterError, "The property or uri of the asset is "
                                                                             "invalid.");
         return;
     }
     if (uris.size() == 0 || uris.size() > ASSETS_MAX_NUMBER) {
+        LOG_ERROR("SetAssetsSync, uris size invalid, size:%{public}zu", uris.size());
         AniErrorUtils::ThrowError(AniErrorUtils::AniError_ParameterError, "The uri array of the set assets is not "
                                                                             "an array or the length is invalid.");
         return;
     }
     for (auto uri : uris) {
         if (uri.size() == 0) {
+            LOG_ERROR("SetAssetsSync, uri in assets array is empty");
             AniErrorUtils::ThrowError(AniErrorUtils::AniError_ParameterError, "Uri in assets array is invalid.");
             return;
         }
@@ -960,6 +974,7 @@ void DataObjectImpl::BindAssetStoreSync(
     LOG_INFO("BindAssetStoreSync");
     std::lock_guard<std::mutex> guard(sessionInfoMutex_);
     if (session_ == nullptr || session_->GetSessionId().empty()) {
+        LOG_ERROR("BindAssetStoreSync, not join a session");
         auto innerError = std::make_shared<InnerError>();
         AniErrorUtils::ThrowError(innerError->GetCode(), "not join a session, can not do bindAssetStore");
         return;

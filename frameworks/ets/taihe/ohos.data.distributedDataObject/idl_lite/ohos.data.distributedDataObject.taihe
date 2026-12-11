@@ -28,13 +28,15 @@ static { loadLibrary("distributed_dataobject_ani.z"); }
 
 function create(context: BaseContext, source: object): DataObject
 {
-    let err: BusinessError = { code: 801, message :"Capability not supported."}
+    let err: BusinessError =
+        { code: 801, message :"Capability not supported due to limited device capabilities."}
     throw err;
 }
 
 function genSessionId(): String
 {
-    let err: BusinessError = { code: 801, message :"Capability not supported."}
+    let err: BusinessError =
+        { code: 801, message :"Capability not supported due to limited device capabilities."}
     throw err;
 }
 
