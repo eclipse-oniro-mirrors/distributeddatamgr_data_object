@@ -18,7 +18,7 @@
 namespace OHOS::ObjectStore {
 
 static constexpr const char *ERR_CODE = "801";
-static constexpr const char *ERR_MESSAGE = "Capability not supported.";
+static constexpr const char *ERR_MESSAGE = "Capability not supported due to limited device capabilities.";
 
 napi_value JSDistributedObjectWatchLite::JSDistributedObjectLite(napi_env env, napi_callback_info info)
 {
