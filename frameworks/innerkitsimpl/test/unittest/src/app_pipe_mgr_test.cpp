@@ -553,4 +553,124 @@ HWTEST_F(NativeAppPipeMgrTest, Stop_MemoryCleanup_ShouldReleaseResources, TestSi
         EXPECT_EQ(it, pipeMgr.dataBusMap_.end());
     }
 }
+
+/**
+ * @tc.name: NativeAppPipeMgrTest_GetSocketName_IsSystemApp_001
+ * @tc.desc: test SoftBusAdapter GetSocketName when isSystemApp_ is true.
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeAppPipeMgrTest, NativeAppPipeMgrTest_GetSocketName_IsSystemApp_001, TestSize.Level1)
+{
+    auto adapter = SoftBusAdapter::GetInstance();
+    ASSERT_NE(adapter, nullptr);
+    bool originSystemApp = adapter->isSystemApp_;
+    std::string originAppId = adapter->appId_;
+    adapter->isSystemApp_ = true;
+    std::string socketName = "test_socket_name_system";
+    auto result = adapter->GetSocketName(socketName);
+    EXPECT_EQ(result, socketName);
+    adapter->isSystemApp_ = originSystemApp;
+    adapter->appId_ = originAppId;
+}
+
+/**
+ * @tc.name: NativeAppPipeMgrTest_GetSocketName_AppIdNotEmpty_001
+ * @tc.desc: test SoftBusAdapter GetSocketName when appId_ is not empty.
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeAppPipeMgrTest, NativeAppPipeMgrTest_GetSocketName_AppIdNotEmpty_001, TestSize.Level1)
+{
+    auto adapter = SoftBusAdapter::GetInstance();
+    ASSERT_NE(adapter, nullptr);
+    bool originSystemApp = adapter->isSystemApp_;
+    std::string originAppId = adapter->appId_;
+    adapter->isSystemApp_ = false;
+    adapter->appId_ = "test_app_id";
+    std::string socketName = "test_socket_name_appid";
+    auto result = adapter->GetSocketName(socketName);
+    EXPECT_EQ(result, socketName + '-' + adapter->appId_);
+    adapter->isSystemApp_ = originSystemApp;
+    adapter->appId_ = originAppId;
+}
+
+/**
+ * @tc.name: NativeAppPipeMgrTest_GetSocketName_Default_001
+ * @tc.desc: test SoftBusAdapter GetSocketName with default state, system ability unavailable.
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeAppPipeMgrTest, NativeAppPipeMgrTest_GetSocketName_Default_001, TestSize.Level1)
+{
+    auto adapter = SoftBusAdapter::GetInstance();
+    ASSERT_NE(adapter, nullptr);
+    bool originSystemApp = adapter->isSystemApp_;
+    std::string originAppId = adapter->appId_;
+    adapter->isSystemApp_ = false;
+    adapter->appId_ = "";
+    std::string socketName = "test_socket_name_default";
+    auto result = adapter->GetSocketName(socketName);
+    EXPECT_EQ(result, socketName);
+    adapter->isSystemApp_ = originSystemApp;
+    adapter->appId_ = originAppId;
+}
+
+/**
+ * @tc.name: NativeAppPipeMgrTest_OnBind_GetPeerSocketInfo_001
+ * @tc.desc: test SoftBusAdapter OnBind and GetPeerSocketInfo found path.
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeAppPipeMgrTest, NativeAppPipeMgrTest_OnBind_GetPeerSocketInfo_001, TestSize.Level1)
+{
+    auto adapter = SoftBusAdapter::GetInstance();
+    ASSERT_NE(adapter, nullptr);
+    int32_t socket = 54321;
+    std::string networkId = "peer_network_id";
+    std::string name = "peer_socket_name";
+    PeerSocketInfo info{};
+    info.name = const_cast<char *>(name.c_str());
+    info.networkId = const_cast<char *>(networkId.c_str());
+    info.dataType = DATA_TYPE_BYTES;
+    adapter->OnBind(socket, info);
+    PeerSocketInfo out{};
+    bool ret = adapter->GetPeerSocketInfo(socket, out);
+    EXPECT_TRUE(ret);
+    EXPECT_STREQ(out.networkId, networkId.c_str());
+    EXPECT_STREQ(out.name, name.c_str());
+    adapter->OnServerShutdown(socket);
+}
+
+/**
+ * @tc.name: NativeAppPipeMgrTest_GetPeerSocketInfo_NotFound_001
+ * @tc.desc: test SoftBusAdapter GetPeerSocketInfo when socket not bound.
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeAppPipeMgrTest, NativeAppPipeMgrTest_GetPeerSocketInfo_NotFound_001, TestSize.Level1)
+{
+    auto adapter = SoftBusAdapter::GetInstance();
+    ASSERT_NE(adapter, nullptr);
+    int32_t socket = 99999;
+    PeerSocketInfo out{};
+    bool ret = adapter->GetPeerSocketInfo(socket, out);
+    EXPECT_FALSE(ret);
+}
+
+/**
+ * @tc.name: NativeAppPipeMgrTest_OnServerShutdown_001
+ * @tc.desc: test SoftBusAdapter OnServerShutdown erases peer socket info.
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeAppPipeMgrTest, NativeAppPipeMgrTest_OnServerShutdown_001, TestSize.Level1)
+{
+    auto adapter = SoftBusAdapter::GetInstance();
+    ASSERT_NE(adapter, nullptr);
+    int32_t socket = 11111;
+    std::string networkId = "shutdown_network_id";
+    PeerSocketInfo info{};
+    info.networkId = const_cast<char *>(networkId.c_str());
+    info.dataType = DATA_TYPE_BYTES;
+    adapter->OnBind(socket, info);
+    PeerSocketInfo out{};
+    EXPECT_TRUE(adapter->GetPeerSocketInfo(socket, out));
+    adapter->OnServerShutdown(socket);
+    EXPECT_FALSE(adapter->GetPeerSocketInfo(socket, out));
+}
 } // namespace

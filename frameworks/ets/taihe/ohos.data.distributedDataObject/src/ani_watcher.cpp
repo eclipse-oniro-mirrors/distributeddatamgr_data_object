@@ -63,14 +63,17 @@ AniWatcher::~AniWatcher()
 {
     LOG_INFO("~AniWatcher");
     if (changeEventListener_) {
+        changeEventListener_->Clear();
         delete changeEventListener_;
         changeEventListener_ = nullptr;
     }
     if (statusEventListener_) {
+        statusEventListener_->Clear();
         delete statusEventListener_;
         statusEventListener_ = nullptr;
     }
     if (progressEventListener_) {
+        progressEventListener_->Clear();
         delete progressEventListener_;
         progressEventListener_ = nullptr;
     }
