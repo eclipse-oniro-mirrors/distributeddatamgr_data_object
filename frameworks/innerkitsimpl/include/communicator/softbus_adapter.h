@@ -88,6 +88,9 @@ private:
     int GetSocket(const PipeInfo &pipeInfo, const DeviceId &deviceId);
     int CreateClientSocket(const PipeInfo &pipeInfo, const DeviceId &deviceId);
     std::string GetSocketName(const std::string &socketName);
+    void NotifyDeviceChange(const std::vector<const AppDeviceStatusChangeListener *> &listeners,
+        const std::string &uuid, const DeviceInfo &deviceInfo, const DeviceChangeType &type,
+        ChangeLevelType level);
     mutable std::mutex networkMutex_{};
     mutable std::map<std::string, std::string> networkId2Uuid_{};
     DeviceInfo localInfo_{};

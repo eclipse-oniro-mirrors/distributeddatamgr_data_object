@@ -15,6 +15,7 @@
 
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
+#include <chrono>
 #include <string>
 #include <thread>
 
@@ -214,6 +215,27 @@ HWTEST_F(NativeCommunicatorTest, SoftBusAdapter_NotifyAll_003, TestSize.Level1)
     softBusAdapter.NotifyAll(deviceInfo, DeviceChangeType::DEVICE_ONLINE);
     listener.Wait();
     EXPECT_EQ(listener.Compare(deviceInfo), true);
+}
+
+/**
+ * @tc.name: SoftBusAdapter_NotifyAll_004
+ * @tc.desc: test SoftBusAdapter NotifyAll. taskQueue_ is null, task should be dropped
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeCommunicatorTest, SoftBusAdapter_NotifyAll_004, TestSize.Level1)
+{
+    OHOS::ObjectStore::DeviceInfo deviceInfo = { "001", "localNull", "phoneNull" };
+    PipeInfo pipeInfo = { "pipInfo001" };
+    SoftBusAdapter softBusAdapter;
+    MockAppDeviceStatusChangeListenerLow listener;
+    listener.result_ = false;
+    auto ret = softBusAdapter.StartWatchDeviceChange(&listener, pipeInfo);
+    EXPECT_EQ(Status::SUCCESS, ret);
+
+    softBusAdapter.taskQueue_ = nullptr;
+    softBusAdapter.NotifyAll(deviceInfo, DeviceChangeType::DEVICE_ONLINE);
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    EXPECT_EQ(listener.result_, false);
 }
 
 /**
