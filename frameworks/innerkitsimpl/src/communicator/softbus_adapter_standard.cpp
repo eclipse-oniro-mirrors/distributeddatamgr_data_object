@@ -105,8 +105,7 @@ Status SoftBusAdapter::StopWatchDeviceChange(
 
 void SoftBusAdapter::NotifyAll(const DeviceInfo &deviceInfo, const DeviceChangeType &type)
 {
-    std::thread th = std::thread([this, deviceInfo, type]() {
-        pthread_setname_np(pthread_self(), "Data_Object_NotifyAll");
+    auto task = [this, deviceInfo, type]() {
         std::vector<const AppDeviceStatusChangeListener *> listeners;
         {
             std::lock_guard<std::mutex> lock(deviceChangeMutex_);
@@ -114,43 +113,37 @@ void SoftBusAdapter::NotifyAll(const DeviceInfo &deviceInfo, const DeviceChangeT
                 listeners.push_back(listener);
             }
         }
-        LOG_DEBUG("high");
         std::string uuid = DevManager::GetInstance()->GetUuidByNodeId(deviceInfo.deviceId);
         LOG_DEBUG("[Notify] to DB from: %{public}s, type:%{public}hhd", Anonymous::Change(uuid).c_str(), type);
         UpdateRelationship(deviceInfo.deviceId, type);
-        for (const auto &device : listeners) {
-            if (device == nullptr) {
-                continue;
-            }
-            if (device->GetChangeLevelType() == ChangeLevelType::HIGH) {
-                DeviceInfo di = { uuid, deviceInfo.deviceName, deviceInfo.deviceType };
-                device->OnDeviceChanged(di, type);
-                break;
-            }
+        NotifyDeviceChange(listeners, uuid, deviceInfo, type, ChangeLevelType::HIGH);
+        NotifyDeviceChange(listeners, uuid, deviceInfo, type, ChangeLevelType::LOW);
+        NotifyDeviceChange(listeners, uuid, deviceInfo, type, ChangeLevelType::MIN);
+    };
+    if (taskQueue_ == nullptr) {
+        LOG_ERROR("taskQueue_ is null, NotifyAll task dropped");
+        return;
+    }
+    taskQueue_->Execute(std::move(task));
+}
+
+void SoftBusAdapter::NotifyDeviceChange(const std::vector<const AppDeviceStatusChangeListener *> &listeners,
+    const std::string &uuid, const DeviceInfo &deviceInfo, const DeviceChangeType &type, ChangeLevelType level)
+{
+    LOG_DEBUG("notify device change, level: %{public}d", static_cast<int>(level));
+    for (const auto &device : listeners) {
+        if (device == nullptr || device->GetChangeLevelType() != level) {
+            continue;
         }
-        LOG_DEBUG("low");
-        for (const auto &device : listeners) {
-            if (device == nullptr) {
-                continue;
-            }
-            if (device->GetChangeLevelType() == ChangeLevelType::LOW) {
-                DeviceInfo di = { uuid, deviceInfo.deviceName, deviceInfo.deviceType };
-                device->OnDeviceChanged(di, DeviceChangeType::DEVICE_OFFLINE);
-                device->OnDeviceChanged(di, type);
-            }
+        DeviceInfo di = { uuid, deviceInfo.deviceName, deviceInfo.deviceType };
+        if (level == ChangeLevelType::LOW) {
+            device->OnDeviceChanged(di, DeviceChangeType::DEVICE_OFFLINE);
         }
-        LOG_DEBUG("min");
-        for (const auto &device : listeners) {
-            if (device == nullptr) {
-                continue;
-            }
-            if (device->GetChangeLevelType() == ChangeLevelType::MIN) {
-                DeviceInfo di = { uuid, deviceInfo.deviceName, deviceInfo.deviceType };
-                device->OnDeviceChanged(di, type);
-            }
+        device->OnDeviceChanged(di, type);
+        if (level == ChangeLevelType::HIGH) {
+            break;
         }
-    });
-    th.detach();
+    }
 }
 
 std::vector<DeviceInfo> SoftBusAdapter::GetDeviceList() const
