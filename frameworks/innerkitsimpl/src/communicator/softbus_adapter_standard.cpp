@@ -351,6 +351,18 @@ Status SoftBusAdapter::SendData(const PipeInfo &pipeInfo, const DeviceId &device
     }
     int clientSocket = GetSocket(pipeInfo, deviceId);
     if (clientSocket == INVALID_SOCKET_ID) {
+        std::lock_guard<std::mutex> dataLock(deviceDataLock_);
+        auto deviceIdData = dataCaches_.find(deviceId.deviceId);
+        if (deviceIdData != dataCaches_.end() && !deviceIdData->second.empty()) {
+            BytesMsg &lastMsg = deviceIdData->second.back();
+            delete[] lastMsg.ptr;
+            lastMsg.ptr = nullptr;
+            lastMsg.size = 0;
+            deviceIdData->second.pop_back();
+            if (deviceIdData->second.empty()) {
+                dataCaches_.erase(deviceIdData);
+            }
+        }
         return Status::ERROR;
     }
     DoSend();

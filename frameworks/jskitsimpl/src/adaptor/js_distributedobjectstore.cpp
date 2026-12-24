@@ -127,6 +127,7 @@ napi_value JSDistributedObjectStore::NewDistributedObject(
 
             JSDistributedObjectStore::DelCallback(env, g_changeCallBacks, objectWrapper->GetObjectId());
             JSDistributedObjectStore::DelCallback(env, g_statusCallBacks, objectWrapper->GetObjectId());
+            JSDistributedObjectStore::DelCallback(env, g_progressCallBacks, objectWrapper->GetObjectId());
 
             DistributedObject *object = objectWrapper->GetObject();
             DistributedObjectStore *objectStore =

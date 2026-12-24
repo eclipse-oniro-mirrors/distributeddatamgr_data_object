@@ -30,9 +30,18 @@ JSWatcher::JSWatcher(const napi_env env, DistributedObjectStore *objectStore, Di
 
 JSWatcher::~JSWatcher()
 {
-    delete changeEventListener_;
-    delete statusEventListener_;
-    delete progressEventListener_;
+    if (changeEventListener_ != nullptr) {
+        changeEventListener_->Clear(env_);
+        delete changeEventListener_;
+    }
+    if (statusEventListener_ != nullptr) {
+        statusEventListener_->Clear(env_);
+        delete statusEventListener_;
+    }
+    if (progressEventListener_ != nullptr) {
+        progressEventListener_->Clear(env_);
+        delete progressEventListener_;
+    }
     changeEventListener_ = nullptr;
     statusEventListener_ = nullptr;
     progressEventListener_ = nullptr;
